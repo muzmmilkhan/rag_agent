@@ -22,8 +22,8 @@ db = QdrantVectorStore.from_documents(chunks, embeddings, url=os.getenv("QDRANT_
                                       )
 
 @tool
-def search_diabetes_docs(query):
-    """Search for relevant documents about diabetes in the vector database based on the query."""
+def document_qa(query):
+    """Answer questions based on the diabetes documents. Only use the information from retrieved documents."""
     results = db.similarity_search(query, k=5)
     return "\n".join([r.page_content for r in results])
 
@@ -38,7 +38,25 @@ def calculator(expression):
         return f"Error: {e}"
 
 @tool
-def search_wikipedia(query):
+def summarizer(text):
+    """Summarize any text provided"""
+    try:
+        result = llm.invoke(f"Summarize:\n{text}")
+        return result
+    except Exception as e:
+        return f"Error: {e}"
+
+@tool
+def translator(text, target_language):
+    """Translate the given text to the target language."""
+    try:
+        result = llm.invoke(f"Translate the following text to {target_language}:\n{text}")
+        return result
+    except Exception as e:
+        return f"Error: {e}"
+
+@tool
+def wikipedia_search(query):
     """Get a brief summary from Wikipedia. Pass a short entity name only (e.g. 'Krish Naik', 
     'Python (programming language)'), not a description."""
     try:
@@ -48,10 +66,10 @@ def search_wikipedia(query):
 
 agent = create_agent(
     model=llm,
-    tools=[search_diabetes_docs, calculator, search_wikipedia],
+    tools=[document_qa, calculator, wikipedia_search, summarizer, translator],
     checkpointer=InMemorySaver(),
     system_prompt="You are an intelligent assistant that can search diabetes documents, " \
-    "perform calculations, fetch Wikipedia summaries, summarize text and translate text."
+    "perform calculations, fetch Wikipedia summaries, summarize text and translate text based on user input."
 )
 
 class ShowTools(BaseCallbackHandler):
