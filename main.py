@@ -10,18 +10,14 @@ from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langgraph.checkpoint.memory import InMemorySaver
 
 cfg = dict(api_key=os.getenv("EURI_API_KEY"), base_url=os.getenv("EURI_BASE_URL"))
+embeddings = OpenAIEmbeddings(model="text-embedding-3-small", **cfg)
 llm = ChatOpenAI(model="chat-latest", **cfg)
 docs = TextLoader("diabetes.txt", encoding="utf-8").load()
 chunks = RecursiveCharacterTextSplitter(chunk_size=200, chunk_overlap=20).split_documents(docs)
-db = QdrantVectorStore.from_documents(chunks, 
-                                      OpenAIEmbeddings(model="text-embedding-3-small", **cfg), 
-                                      url=os.getenv("QDRANT_BASE_URL"), 
+db = QdrantVectorStore.from_documents(chunks, embeddings, url=os.getenv("QDRANT_BASE_URL"), 
                                       api_key=os.getenv("QDRANT_API_KEY"),
-                                      collection_name="diabetes", 
-                                      force_recreate=True,
-                                      timeout=120,
-                                      prefer_grpc=False,
-                                      batch_size=32,
+                                      collection_name="diabetes", force_recreate=True, timeout=120, 
+                                      prefer_grpc=False,batch_size=32,
                                       check_compatibility=False,
                                       )
 
@@ -33,7 +29,8 @@ def search_diabetes_docs(query):
 
 @tool
 def calculator(expression):
-    """Must be used for ANY arithmetic expression. Input: a math expression like '2*(3+4)'. Output: the result of the expression."""
+    """Must be used for ANY arithmetic expression. Input: a math expression like '2*(3+4)'. 
+    Output: the result of the expression."""
     try:
         result = eval(expression)
         return str(result)
@@ -42,7 +39,8 @@ def calculator(expression):
 
 @tool
 def search_wikipedia(query):
-    """Get a brief summary from Wikipedia. Pass a short entity name only (e.g. 'Krish Naik', 'Python (programming language)'), not a description."""
+    """Get a brief summary from Wikipedia. Pass a short entity name only (e.g. 'Krish Naik', 
+    'Python (programming language)'), not a description."""
     try:
         return wikipedia.summary(query, sentences=3)
     except Exception as e:
@@ -52,7 +50,8 @@ agent = create_agent(
     model=llm,
     tools=[search_diabetes_docs, calculator, search_wikipedia],
     checkpointer=InMemorySaver(),
-    system_prompt="You are an intelligent assistant that can search diabetes documents, perform calculations, and fetch Wikipedia summaries also summarize, translate and explain code directly."
+    system_prompt="You are an intelligent assistant that can search diabetes documents, " \
+    "perform calculations, fetch Wikipedia summaries, summarize text and translate text."
 )
 
 class ShowTools(BaseCallbackHandler):
@@ -62,8 +61,7 @@ class ShowTools(BaseCallbackHandler):
     def on_tool_end(self, output, **kwargs):
         print(f"    ⮑ returned: {str(getattr(output, 'content', output))[:200]}")
 
-call_cfg = {"configurable": {"thread_id": "1"},
-            "callbacks": [ShowTools()]}
+call_cfg = {"configurable": {"thread_id": "1"}, "callbacks": [ShowTools()]}
 while True:
     query = input("Enter your query: ")
     if query.lower() in ["exit", "quit"]:
