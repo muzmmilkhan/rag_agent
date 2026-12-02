@@ -64,9 +64,10 @@ def wikipedia_search(query):
     except Exception as e:
         return f"Error: {e}"
 
+all_tools = [document_qa, calculator, wikipedia_search, summarizer, translator]
 agent = create_agent(
     model=llm,
-    tools=[document_qa, calculator, wikipedia_search, summarizer, translator],
+    tools=all_tools,
     checkpointer=InMemorySaver(),
     system_prompt="You are an intelligent assistant that can search diabetes documents, " \
     "perform calculations, fetch Wikipedia summaries, summarize text and translate text based on user input."
